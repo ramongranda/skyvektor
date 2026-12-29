@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkyVektor diagnostics"
+  short_description: "Diagnose SkyVektor installation and backend failures"
+  default_prompt: "Use $skyvektor-diagnose to locate the first failing layer and report a safe next check."

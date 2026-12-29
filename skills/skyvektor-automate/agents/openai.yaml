@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkyVektor automation"
+  short_description: "Preview actions and explain supervised fixture approval"
+  default_prompt: "Use $skyvektor-automate to preview one checkout addition under the current policy."

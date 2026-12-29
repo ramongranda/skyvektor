@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkyVektor teaching"
+  short_description: "Draft a SkyVektor mock test from an explicit semantic demo"
+  default_prompt: "Use $skyvektor-teach to draft a positive and refusal test from the supported demo."

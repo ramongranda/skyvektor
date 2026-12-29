@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkyVektor inspection"
+  short_description: "Inspect SkyVektor checkout controls safely"
+  default_prompt: "Use $skyvektor-inspect to inspect the disposable checkout without changing its state."

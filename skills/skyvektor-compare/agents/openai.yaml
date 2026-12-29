@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkyVektor comparison"
+  short_description: "Compare SkyVektor mock alternatives and pilot results"
+  default_prompt: "Use $skyvektor-compare to compare the two fixture strategies and explain the choice."

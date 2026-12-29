@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkyVektor guide"
+  short_description: "Choose a SkyVektor desktop testing workflow"
+  default_prompt: "Use $skyvektor-guide to choose an available workflow and explain its limits."

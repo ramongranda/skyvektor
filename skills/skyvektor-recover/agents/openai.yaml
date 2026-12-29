@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkyVektor recovery"
+  short_description: "Handle lost SkyVektor replies and interrupted writes"
+  default_prompt: "Use $skyvektor-recover to check an interrupted operation without dispatching it again."

@@ -8,3 +8,5 @@ Read [PLAN.md](PLAN.md) and the acceptance cases for the current milestone. The 
 4. **Preserve useful evidence.** Follow the operator's memory policy. Record a durable, verified observation only once through AMK when authorized. Never put real notes, raw UI data, credentials, approvals or private identifiers in Git, issues or test fixtures. Use a disposable AMK scope for experiments.
 
 Keep the memory implementation in AMK and reusable development workflows in ECC. See the [integration guide](docs/amk-ecc.md) before adding dependencies. Write code, commits, public documentation and error identifiers in English.
+
+Use the installed skyvektor-guide for workflow selection or read skills/skyvektor-guide/SKILL.md in this checkout. For an interrupted effect select skyvektor-recover first. See docs/skills.md for the AMK and ECC handoff. Skill discovery never grants native access.

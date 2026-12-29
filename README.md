@@ -6,7 +6,7 @@ SkyVektor lets a person or a coding agent inspect a simulated checkout, identify
 
 **Developer preview.** Run checkout tests, inspect the mock through MCP, or start a disposable native fixture from the CLI. The native adapters are experimental. The optional labs use the existing AMK and ECC installations.
 
-[Setup, supported commands, evidence and limitations](docs/preview.md)
+[Setup, supported commands, evidence and limitations](docs/preview.md) · [Agent skills and client integration](docs/skills.md)
 
 ## Run locally
 

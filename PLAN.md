@@ -8,6 +8,8 @@ The first useful release should let a developer test an offline desktop workflow
 
 ## How the three projects work together
 
+The [agent skills](docs/skills.md) route tasks across SkyVektor, AMK and ECC. Discovery tests cover installed names. Behavioral checks must separately establish that an agent selected the right workflow and respected its permissions.
+
 **Use the existing [Agent Memory Kit](https://github.com/ramongranda/agent-memory-kit) and [ECC](https://github.com/affaan-m/ECC) installations.** AMK supplies scoped evidence and reviews recipes. ECC supplies engineering and evaluation workflows to the coding client. SkyVektor checks actual application behavior and retains exclusive control of desktop effects. The initial integration is an agent following the existing CLI or MCP interfaces and a reviewed test mapping. It requires no fork, replacement memory service or new upstream API.
 
 Start with [the client guide](docs/amk-ecc.md) and [repository instructions](AGENTS.md). Use [the detailed learning design](docs/learning.md) for implementation and [the comparison protocol](docs/learning-pilot.md) to decide what to ship.

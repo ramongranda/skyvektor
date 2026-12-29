@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkyVektor verification"
+  short_description: "Verify SkyVektor effects and AMK recipe evidence"
+  default_prompt: "Use $skyvektor-verify to check the reviewed evidence and all recovery controls."

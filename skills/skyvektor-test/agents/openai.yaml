@@ -1,0 +1,4 @@
+interface:
+  display_name: "SkyVektor tests"
+  short_description: "Run typed SkyVektor mock suites and JUnit reports"
+  default_prompt: "Use $skyvektor-test to run the checkout suites and identify any failed assertion."
