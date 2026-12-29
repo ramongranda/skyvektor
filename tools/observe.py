@@ -41,6 +41,9 @@ def describe(raw):
             raise ValueError("unsupported step")
         if not step.get("expect"):
             raise ValueError("missing assertion")
+        # Observation-only steps remain in the ordered labels. They have no selector.
+        if action in {"inspect", "check_status"}:
+            continue
         controls.append(
             {k: step.get(k) for k in ("target", "layout", "field", "mock_consent")}
         )

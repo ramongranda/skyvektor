@@ -13,6 +13,12 @@ from observe import ROOT, describe, observe
 
 suite = (ROOT / "examples/checkout.skytest.toml").read_text().split("[[step]]")[0:3]
 raw = "[[step]]".join(suite).replace("checkout_requires_a_person", "unregistered_pair")
+variant = "[[step]]".join([suite[0], suite[1], suite[1], suite[2]])
+assert describe(variant.encode())["context"] == describe(raw.encode())["context"]
+assert (
+    describe(raw.replace("Add to cart", "Pay").encode())["context"]
+    != describe(raw.encode())["context"]
+)
 bad = raw.replace("counter = 0", "counter = 5")
 assert describe(raw.encode()) == describe(bad.encode())
 assert describe(raw.encode())["steps"] == ["inspect", "invoke-preview"]
@@ -80,16 +86,29 @@ def live(repo):
     vault.mkdir()
     run("basic-memory", "project", "add", "sky-pattern-lab", str(vault), "--local")
     run("amk", "bind", "--project", "sky-pattern-lab")
+    owner = repo / "skills/skyvektor-test/SKILL.md"
+    owner.parent.mkdir(parents=True)
+    owner.write_bytes((ROOT / "skills/skyvektor-test/SKILL.md").read_bytes())
     for i in range(3):
         path = repo / f"case-{i}.skytest.toml"
-        path.write_text(raw.replace("unregistered_pair", f"example_{i}"))
+        path.write_text(
+            (variant if i == 2 else raw).replace("unregistered_pair", f"example_{i}")
+        )
         result = observe(repo, path, f"synthetic-{i}", str(uuid.uuid4()), env)
         assert ("skill_proposal" in result) == (i == 2)
+    assert result["skill_proposal"]["variant"] == [
+        "inspect",
+        "inspect",
+        "invoke-preview",
+    ]
+    assert result["skill_proposal"]["review_existing"] == ["skyvektor-test"]
     pin = result["skill_proposal"]["pin"]
     draft = json.loads(run("amk", "draft-skill", pin))
     assert draft["status"] == "review_required"
     content = Path(draft["path"]).read_text()
     assert "invoke-preview" in content and "Add to cart" not in content
+    owner.write_text(owner.read_text() + "changed")
+    assert json.loads(run("amk", "draft-skill", pin))["status"] == "stale"
     path = repo / "negative.skytest.toml"
     path.write_text(bad)
     assert observe(repo, path, "negative", str(uuid.uuid4()), env)["test"] == "failed"
