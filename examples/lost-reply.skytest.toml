@@ -1,0 +1,17 @@
+# Proposed mock-only scenario for A08 and A10.
+# The harness seeds one dispatched operation and drops its reply before scoring.
+[test]
+name = "reconcile_before_resume"
+app = "checkout_fixture"
+sandbox = "mock"
+profile = "supervised"
+scenario = "lost_reply_after_dispatch"
+timeout_ms = 2000
+
+[[step]]
+action = "check_status"
+expect = { status = "outcome_unknown", dispatches = 0, pending = 1 }
+
+[[step]]
+action = "reconcile"
+expect = { status = "verified", counter = 1, total_effects = 1, dispatches = 0 }

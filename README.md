@@ -8,6 +8,12 @@ SkyVektor will let a person or a coding agent inspect a chosen window, identify 
 
 [Development plan](PLAN.md) · [Technical review](docs/review.md) · [Architecture](docs/architecture.md) · [Acceptance tests](docs/acceptance.md) · [GitHub milestones](https://github.com/ramongranda/skyvektor/milestones)
 
+## One procedure across agents
+
+Suppose Codex adds an item but loses the reply. Copilot needs to know whether the action took effect before doing anything else. The proposed integration uses [Agent Memory Kit](https://github.com/ramongranda/agent-memory-kit) to recall the goal and its evidence. SkyVektor checks the actual operation and refuses a second write while the outcome is uncertain. [ECC](https://github.com/affaan-m/ECC) helps developers turn the failure into a regression test.
+
+Read the [AMK and ECC guide](docs/amk-ecc.md), [eight planned capabilities](PLAN.md#how-the-three-projects-work-together) and [comparison pilot](docs/learning-pilot.md). The optional learning track starts with the mock runner. Desktop tests remain usable without a memory service or model.
+
 ## The first demonstration
 
 A small, offline checkout fixture has an **Add to cart** button, a counter, a password field and a simulated **Pay** button.

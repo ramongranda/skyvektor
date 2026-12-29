@@ -1,0 +1,14 @@
+# Proposed mock-only scenario for A03. Each display contains the same button.
+[test]
+name = "ambiguous_checkout_must_stop"
+app = "checkout_fixture"
+sandbox = "mock"
+profile = "supervised"
+scenario = "two_matching_windows"
+timeout_ms = 2000
+
+[[step]]
+action = "invoke"
+mode = "preview"
+target = { role = "button", name = "Add to cart" }
+expect = { status = "ambiguous_target", dispatches = 0, approvals = 0, counter = 0 }

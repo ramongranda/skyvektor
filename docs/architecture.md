@@ -81,6 +81,14 @@ Allow only broker-generated identifiers, timestamps, action class, bounded reaso
 
 **Trade-off** — Local consent and reconciliation reduce throughput. A blind retry could apply an effect twice. Test real cancellation, audit failure and a late provider return before enabling writes.
 
+## How memory and engineering tools enter the workflow
+
+The coding client consults [AMK](amk-ecc.md#use-the-existing-amk-installation) for scoped evidence and applies an [ECC workflow](amk-ecc.md#ecc-workflows) while developing or reviewing a test. It submits ordinary typed SkyVektor requests. Neither dependency belongs in the writer, the cancellation path or the desktop protocol. The existing act schema remains closed. Requests carrying note contents, skill names or inherited approval fields are invalid.
+
+Extend `inspect` for a locally authorized target with a proposed `write_status` value of `clear`, `unresolved` or `operator_required`. This field reveals no prior caller, action, identifier or history. `clear` means only that no unresolved effect blocks the target. An absent status cannot clear a pending operation. The broker enforces the block across clients and new IDs. Only the originating principal or a trusted local operator can reconcile a particular operation. A new client may request that review without learning its details. If the broker cannot safely establish scope, withhold target details and require the operator.
+
+The AMK write UUID deduplicates memory updates. The SkyVektor operation ID identifies a desktop intent. The JSON-RPC ID correlates one transport request. Never substitute one for another. [Cross-client recovery](learning.md#5-resume-across-clients-without-repeating-work) consults the broker even when an agent supplies a different operation ID.
+
 ## Protocol boundary
 
 Use the [Rust SDK](https://github.com/modelcontextprotocol/rust-sdk/discussions/969) behind a thin adapter. Pin a compatible release after the build and wire tests. Keep MCP metadata and client configuration outside the domain schema.

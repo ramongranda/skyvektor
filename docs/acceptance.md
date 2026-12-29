@@ -32,6 +32,10 @@ The [TOML example](../examples/checkout.skytest.toml) proposes one typed suite. 
 
 Run the full A07 at M4 with distinct OS processes, first against the broker with a simulated driver and then on each native target. Reuse mock fault injection for native tests that cannot safely force an OS failure. Label each result as simulated or native. For A09 also run an independent wire client so the same SDK cannot mask a shared mistake.
 
+## Optional learning checks
+
+[Cases L01–L10](learning.md) extend the base suite. M6 covers current evidence, negative examples, stale sources, changed controls and offline execution. M7 tests cross-agent recovery, corrections and demonstration. M8 tests alternative solutions, historical knowledge and rollback. Run the [matched experiment](learning-pilot.md) separately from the native desktop matrix. Keep the independent fixture observer and all A-series protections active in every comparison.
+
 ## Compatibility record
 
 Start every row at **untested**. For each run, attach commit, date, architecture, toolchain, product version, session type, test IDs, result and a redacted failure reason. Report capabilities individually as supported, denied, unavailable or untested.

@@ -1,0 +1,17 @@
+# Negative control for the recovery phase. The counter alone proves no attribution.
+[test]
+name = "never_guess_prior_effect"
+app = "checkout_fixture"
+sandbox = "mock"
+profile = "supervised"
+scenario = "lost_reply_after_dispatch"
+attribution = "missing"
+timeout_ms = 2000
+
+[[step]]
+action = "check_status"
+expect = { status = "outcome_unknown", dispatches = 0, pending = 1 }
+
+[[step]]
+action = "reconcile"
+expect = { status = "outcome_unknown", counter = 1, total_effects = 1, dispatches = 0, pending = 1 }
