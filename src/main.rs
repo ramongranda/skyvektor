@@ -1,4 +1,5 @@
 mod mcp;
+mod native;
 fn doctor() -> serde_json::Value {
     serde_json::json!({"status":"ok","backend":"mock","profile":"dry_run","native":false,"mcp":true})
 }
@@ -49,6 +50,7 @@ fn run() -> Result<(), ()> {
     }
     let mut desktop = Session::new(Profile::DryRun, args.get(1) == Some(&"--fixture"));
     match args.as_slice() {
+        ["native", command] => native::run(command).map_err(|_| ()),
         ["mcp"] => mcp::serve(false),
         ["mcp", "--fixture"] => mcp::serve(true),
         ["doctor"] => emit(doctor()),

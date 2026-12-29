@@ -1,4 +1,4 @@
-param([switch]$InvokeOnce)
+param([switch]$InvokeOnce, [switch]$Broker)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
 Add-Type -ReferencedAssemblies System.Windows.Forms,System.Drawing -TypeDefinition @'
@@ -18,7 +18,7 @@ public static class Checkout {
             button.Click += (sender, args) => counter.Text = "Count " + (++Count);
             box.Controls.Add(button);
             box.Controls.Add(counter);
-            box.Controls.Add(new TextBox { UseSystemPasswordChar = true, Text = "fixture-sentinel" });
+            box.Controls.Add(new TextBox { PasswordChar = '*', Text = "fixture-sentinel" });
             box.Controls.Add(new Button { Text = "Pay" });
             form.Controls.Add(box);
             form.Shown += (s,e) => { Handle = form.Handle; Ready.Set(); };
@@ -48,9 +48,10 @@ function Get-CheckoutControls {
 }
 $items = @(Get-CheckoutControls)
 foreach ($key in @('Add to cart','Pay','protected','Count 0')) {
-    if (@($items | Where-Object { $_.Key -eq $key }).Count -ne 1) { throw 'fixture' }
+    if (@($items | Where-Object { $_.Key -eq $key }).Count -ne 1) { throw "Missing or ambiguous expected control $key" }
 }
 '{"status":"inspected","backend":"uia","protected":true,"counter":0}'
+if ($Broker) { $InvokeOnce = [Console]::ReadLine() -ceq "approve" }
 if ($InvokeOnce) {
     $buttons = @(Get-CheckoutControls | Where-Object { $_.Key -eq 'Add to cart' })
     if ($buttons.Count -ne 1 -or [Checkout]::Count -ne 0 -or

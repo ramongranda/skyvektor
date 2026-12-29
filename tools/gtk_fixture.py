@@ -35,6 +35,8 @@ def fixture():
             box.append(item)
         win.set_child(box)
         win.present()
+        if sys.argv[1] == "child":
+            GLib.io_add_watch(sys.stdin, GLib.IO_HUP, lambda *_: app.quit())
         GLib.timeout_add_seconds(25, lambda: app.quit())
 
     app.connect("activate", activate)
@@ -90,7 +92,7 @@ def main():
         return
     # In embedded mode the parent sends the same reviewed script through stdin.
     source = (
-        sys.stdin.read()
+        json.loads(sys.stdin.readline())
         if sys.argv[1] == "embedded"
         else open(__file__, encoding="utf-8").read()
     )
@@ -98,6 +100,7 @@ def main():
     Atspi.set_timeout(1000, 2000)
     child = subprocess.Popen(
         [sys.executable, "-I", "-c", source, "child"],
+        stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
         env={**os.environ, "GTK_A11Y": "atspi"},
@@ -133,7 +136,10 @@ def main():
             ),
             flush=True,
         )
-        if sys.argv[-1] != "invoke":
+        if sys.argv[1] == "embedded":
+            if sys.stdin.readline() != "approve\n":
+                return
+        elif sys.argv[-1] != "invoke":
             return
         button = next(x for k, x in inspect_child(child) if k == "Add to cart")
         actions = [
