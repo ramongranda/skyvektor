@@ -67,3 +67,32 @@ fn discovery_compatibility_and_policy() {
         assert!(child.wait().unwrap().success());
     }
 }
+
+#[test]
+fn direct_first_call_without_fixture_cannot_inspect() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_skyvektor"))
+        .arg("mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let req = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{
+        "name":"skyvektor_inspect","arguments":{},
+        "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28",
+        "io.modelcontextprotocol/clientInfo":{"name":"direct","version":"1"},
+        "io.modelcontextprotocol/clientCapabilities":{}}}});
+    writeln!(stdin, "{req}").unwrap();
+    let line = BufReader::new(child.stdout.take().unwrap())
+        .lines()
+        .next()
+        .unwrap()
+        .unwrap();
+    let response: Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(
+        response["result"]["structuredContent"]["status"], "denied",
+        "{line}"
+    );
+    drop(stdin);
+    assert!(child.wait().unwrap().success());
+}
