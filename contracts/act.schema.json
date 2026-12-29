@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SkyVektor proposed act arguments v0",
+  "description": "Domain input for one semantic invocation. Neither a grant nor an MCP envelope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operation_id", "mode", "action", "target"],
+  "properties": {
+    "operation_id": {
+      "description": "Caller correlation key for one intent. Reuse across transport retries only.",
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "[^a-zA-Z0-9_-]" },
+      "maxLength": 64
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["preview", "execute"]
+    },
+    "action": {
+      "type": "string",
+      "enum": ["invoke"]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshot_id", "control_id"],
+      "properties": {
+        "snapshot_id": {
+          "description": "Opaque, short-lived handle issued by inspect for one window.",
+          "type": "string",
+          "minLength": 1,
+          "not": { "pattern": "[^a-zA-Z0-9_-]" },
+          "maxLength": 64
+        },
+        "control_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        }
+      }
+    }
+  }
+}
