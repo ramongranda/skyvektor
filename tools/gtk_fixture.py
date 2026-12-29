@@ -1,11 +1,13 @@
 """GTK4 and AT-SPI probe. Only the child fixture belongs to the allowed scope."""
 
-import gi
 import json
 import os
 import subprocess
 import sys
 import time
+from pathlib import Path
+
+import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Atspi", "2.0")
@@ -94,7 +96,7 @@ def main():
     source = (
         json.loads(sys.stdin.readline())
         if sys.argv[1] == "embedded"
-        else open(__file__, encoding="utf-8").read()
+        else Path(__file__).read_text(encoding="utf-8")
     )
     Atspi.init()
     Atspi.set_timeout(1000, 2000)
@@ -110,9 +112,16 @@ def main():
         if not any(k == "protected" for k, _ in controls):
             raise RuntimeError("protected role missing")
         if sys.argv[1] == "compare":
+            apps = json.loads(
+                subprocess.check_output([sys.argv[2], "list-apps"], timeout=10)
+            )["data"]["apps"]
+            app_name = next(row["name"] for row in apps if row["pid"] == child.pid)
+            if sum(row["name"] == app_name for row in apps) != 1:
+                raise RuntimeError("ambiguous app")
             tool = subprocess.run(
-                [sys.argv[2], "snapshot", "--app", "skyvektor-fixture", "-i"],
+                [sys.argv[2], "snapshot", "--app", app_name, "-i"],
                 capture_output=True,
+                check=False,
                 timeout=10,
             )
             print(
@@ -125,6 +134,12 @@ def main():
                     }
                 )
             )
+            if (
+                tool.returncode
+                or b"fixture-sentinel" in tool.stdout
+                or b"Add to cart" not in tool.stdout
+            ):
+                raise RuntimeError("comparison failed")
         print(
             json.dumps(
                 {
@@ -152,10 +167,12 @@ def main():
         for _ in range(50):
             while GLib.MainContext.default().iteration(False):
                 pass
-            if any(k == "Count 1" for k, _ in observe(child.pid)):
-                if child.stdout.readline().strip() == "effect":
-                    print(json.dumps({"status": "verified", "counter": 1}), flush=True)
-                    return
+            if (
+                any(k == "Count 1" for k, _ in observe(child.pid))
+                and child.stdout.readline().strip() == "effect"
+            ):
+                print(json.dumps({"status": "verified", "counter": 1}), flush=True)
+                return
             time.sleep(0.05)
         raise RuntimeError("unverified")
     finally:

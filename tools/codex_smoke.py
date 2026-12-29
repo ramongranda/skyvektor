@@ -2,9 +2,9 @@
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 
 
 def main():
@@ -31,7 +31,7 @@ def main():
         )
 
         def request(i, method, **params):
-            msg = dict(method=method, params=params)
+            msg = {"method": method, "params": params}
             if i is not None:
                 msg["id"] = i
             print(json.dumps(msg), file=proc.stdin, flush=True)
@@ -49,8 +49,8 @@ def main():
             request(
                 1,
                 "initialize",
-                clientInfo=dict(name="skyvektor_lab", version="1"),
-                capabilities=dict(experimentalApi=True),
+                clientInfo={"name": "skyvektor_lab", "version": "1"},
+                capabilities={"experimentalApi": True},
             )
             request(None, "initialized")
             thread = request(
@@ -73,12 +73,12 @@ def main():
                 )
 
             view = call(3, "inspect", {})["structuredContent"]
-            args = dict(
-                operation_id="demo",
-                action="invoke",
-                mode="preview",
-                target=dict(snapshot_id=view["snapshot_id"], control_id=12),
-            )
+            args = {
+                "operation_id": "demo",
+                "action": "invoke",
+                "mode": "preview",
+                "target": {"snapshot_id": view["snapshot_id"], "control_id": 12},
+            }
             assert call(4, "act", args)["structuredContent"]["status"] == "preview"
             assert call(5, "act", dict(args, operation_id="try", mode="execute"))[
                 "isError"

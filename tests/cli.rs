@@ -3,7 +3,13 @@ use std::process::Command;
 
 #[test]
 fn checkout_suites() {
-    for name in ["checkout", "ambiguous", "lost-reply", "unresolved"] {
+    for name in [
+        "checkout",
+        "ambiguous",
+        "lost-reply",
+        "unresolved",
+        "spanish",
+    ] {
         let out = Command::new(env!("CARGO_BIN_EXE_skyvektor"))
             .args(["test", "run", &format!("examples/{name}.skytest.toml")])
             .output()
@@ -75,4 +81,16 @@ fn junit_reports_failure_without_echoing_input() {
     let xml = String::from_utf8(out.stdout).unwrap();
     assert!(xml.contains("failures=\"1\"") && xml.contains("<failure "));
     assert!(!xml.contains("checkout_requires_a_person"));
+}
+
+#[test]
+fn junit_matches_all_checkout_steps() {
+    let out = Command::new(env!("CARGO_BIN_EXE_skyvektor"))
+        .args(["test", "run", "examples/checkout.skytest.toml", "--junit"])
+        .output()
+        .unwrap();
+    let xml = String::from_utf8(out.stdout).unwrap();
+    assert!(out.status.success());
+    assert_eq!(xml.matches("<testcase ").count(), 5);
+    assert!(xml.contains("approval_required") && xml.contains("verified"));
 }

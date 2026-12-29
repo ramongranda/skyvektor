@@ -78,7 +78,9 @@ fn receive<T>(rx: &mpsc::Receiver<T>, dir: &Path, deadline: Instant) -> io::Resu
 fn helper() -> Command {
     #[cfg(windows)]
     {
-        let mut c = Command::new("powershell.exe");
+        let windows =
+            PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into()));
+        let mut c = Command::new(windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"));
         c.args([
             "-NoProfile",
             "-NonInteractive",
@@ -162,6 +164,15 @@ fn supervise(dir: &Path, invoke: bool) -> io::Result<()> {
         Ok(())
     })();
     drop(input);
+    // Give the helper time to close its owned window on EOF.
+    if result.is_ok() {
+        for _ in 0..25 {
+            if child.try_wait()?.is_some() {
+                return result;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+    }
     let _ = child.kill();
     child.wait()?;
     result

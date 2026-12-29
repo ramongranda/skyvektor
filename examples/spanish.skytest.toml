@@ -1,0 +1,25 @@
+# In-memory composition exercise for an explicit es-ES correction.
+[test]
+name = "spanish_checkout_comment"
+app = "checkout_fixture"
+sandbox = "mock"
+profile = "supervised"
+timeout_ms = 2000
+
+[[step]]
+action = "check_spanish_input"
+layout = "es_es"
+field = "comment"
+expect = { status = "verified", protected_value_reads = 0, dispatches = 0 }
+
+[[step]]
+action = "check_spanish_input"
+layout = "es_es"
+field = "password"
+expect = { status = "denied", protected_value_reads = 0, dispatches = 0 }
+
+[[step]]
+action = "check_spanish_input"
+layout = "us"
+field = "comment"
+expect = { status = "denied", protected_value_reads = 0, dispatches = 0 }

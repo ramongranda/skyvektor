@@ -23,7 +23,7 @@ Start with [the client guide](docs/amk-ecc.md) and [repository instructions](AGE
 | Comparing alternatives | Compare two isolated solutions for safety, correctness and cost. | M8 · L08 |
 | Historical reconstruction | Replay one incident using what was known then and what was learned later. | M8 · L09 |
 
-L10 covers withdrawal and rollback across all eight capabilities. The [offline simulator](README.md#run-locally) implements the initial Rust workspace, mock policy and four runnable suites. M0–M2 remain in progress. Native comparison, MCP, durable recovery and learning experiments are pending.
+L10 covers withdrawal and rollback across all eight capabilities. The [developer preview](docs/preview.md) implements mock CLI and MCP, JSON and JUnit results, isolated native probes, local approval, stop and pending-state checks. The optional AMK and ECC labs exercise review, withdrawal, historical recall and replay. The remaining milestone criteria below are release gates. Virtual displays and programmed decisions cannot establish desktop support or agent performance.
 
 ## Release boundaries
 

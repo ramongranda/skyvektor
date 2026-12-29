@@ -1,7 +1,8 @@
 mod mcp;
 mod native;
+mod teach;
 fn doctor() -> serde_json::Value {
-    serde_json::json!({"status":"ok","backend":"mock","profile":"dry_run","native":false,"mcp":true})
+    serde_json::json!({"status":"ok","backend":"mock","profile":"dry_run","native":false,"native_fixture_cli":cfg!(any(windows,target_os="linux")),"mcp":true})
 }
 use serde_json::{Value, json};
 use skyvektor::{Profile, Session, suite};
@@ -62,6 +63,8 @@ fn run() -> Result<(), ()> {
     }
     let mut desktop = Session::new(Profile::DryRun, args.get(1) == Some(&"--fixture"));
     match args.as_slice() {
+        ["teach", "--fixture"] => emit(teach::teach()?),
+        ["compare", "--fixture"] => emit(teach::compare()?),
         ["native", command] => native::run(command).map_err(|_| ()),
         ["mcp"] => mcp::serve(false),
         ["mcp", "--fixture"] => mcp::serve(true),
@@ -105,7 +108,7 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(()) => {
             eprintln!(
-                "Request failed. Use doctor, inspect [--fixture], act --fixture, mcp [--fixture] or test run <file> [--junit]."
+                "Request failed. Use doctor, inspect [--fixture], act --fixture, mcp [--fixture], native inspect|invoke|stop|status|resume, teach --fixture, compare --fixture or test run <file> [--junit]."
             );
             ExitCode::FAILURE
         }

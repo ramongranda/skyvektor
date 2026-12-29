@@ -2,9 +2,11 @@
 
 **Accessibility-first desktop testing for Windows and Linux, starting with an offline simulator.**
 
-SkyVektor will let a person or a coding agent inspect a chosen window, identify a control by role and name, preview an action and verify the resulting change. A Rust CLI and a local [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28) server will share the same rules.
+SkyVektor lets a person or a coding agent inspect a simulated checkout, identify a control by role and name and preview an action. Local mock suites can verify the resulting change. A Rust CLI and a local [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28) server share the same rules.
 
-**Developer preview · Mock only.** The Rust CLI runs the four checkout suites locally. It has no desktop access, MCP server, persistent journal or network integration. AMK and ECC assist development outside the executable.
+**Developer preview.** Run checkout tests, inspect the mock through MCP, or start a disposable native fixture from the CLI. The native adapters are experimental. The optional labs use the existing AMK and ECC installations.
+
+[Setup, supported commands, evidence and limitations](docs/preview.md)
 
 ## Run locally
 
@@ -17,6 +19,8 @@ cargo run --locked -- inspect --fixture
 cargo run --locked -- test run examples/checkout.skytest.toml
 cargo test --locked --workspace
 ```
+
+Try [the Spanish input regression](examples/spanish.skytest.toml) to check a synthetic dead key sequence, a protected field and a different keyboard layout. This is an in-memory exercise with no OS input.
 
 The checkout report should show five steps ending in `approval_required` for Pay. The single approved mock invocation increments the counter once. Try [ambiguous](examples/ambiguous.skytest.toml), [lost reply](examples/lost-reply.skytest.toml) and [unresolved](examples/unresolved.skytest.toml) with the same command. Invalid suites and failing assertions exit nonzero. The runner accepts a single UTF-8 TOML file up to 64 KiB with 1–256 steps.
 
@@ -52,4 +56,4 @@ The [example suite](examples/checkout.skytest.toml) covers the first four cases 
 
 ## Where to start
 
-The first engineering decision is how much of an existing desktop adapter can be reused. [Milestone M0](PLAN.md#m0-establish-the-baseline) defines the comparison, the minimum Rust workspace and the evidence needed to proceed. The original implementation sketches are assessed in the [review](docs/review.md).
+See [the preview guide](docs/preview.md) for client setup and troubleshooting. The [plan](PLAN.md) tracks remaining qualification work and the [review](docs/review.md) explains the initial design choices.

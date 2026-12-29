@@ -2,7 +2,7 @@
 
 [Plan](../PLAN.md) · [Architecture](architecture.md) · [Example suite](../examples/checkout.skytest.toml)
 
-**Status** — The Rust simulator exercises a subset of A01–A08 and A11. See src/tests.rs and tests/cli.rs. Platform, MCP, process recovery and full acceptance remain unverified.
+**Status** — The [preview record](preview.md) lists measured CLI, MCP, synthetic desktop and learning checks. Full desktop and cross-client qualification remains open.
 
 ## Fixture and test oracle
 

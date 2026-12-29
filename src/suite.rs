@@ -67,8 +67,26 @@ struct Expect {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Layout {
+    EsEs,
+    Us,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Field {
+    Comment,
+    Password,
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum Step {
+    CheckSpanishInput {
+        layout: Layout,
+        field: Field,
+        expect: Expect,
+    },
     Inspect {
         expect: Expect,
     },
@@ -92,7 +110,8 @@ enum Step {
 impl Step {
     fn expectation(&self) -> &Expect {
         match self {
-            Self::Inspect { expect }
+            Self::CheckSpanishInput { expect, .. }
+            | Self::Inspect { expect }
             | Self::Invoke { expect, .. }
             | Self::RepeatPreviousRequest { expect }
             | Self::CheckStatus { expect }
@@ -211,6 +230,33 @@ fn setup(m: &Meta) -> Session {
     s
 }
 
+fn compose_spanish() -> Option<String> {
+    // Local test string only. No desktop or clipboard access.
+    let mut text = String::new();
+    let mut acute = false;
+    for key in "ñ ´a´e´i´o´u €".chars() {
+        if key == '´' {
+            acute = true;
+            continue;
+        }
+        let next = if acute {
+            acute = false;
+            match key {
+                'a' => 'á',
+                'e' => 'é',
+                'i' => 'í',
+                'o' => 'ó',
+                'u' => 'ú',
+                _ => return None,
+            }
+        } else {
+            key
+        };
+        text.push(next);
+    }
+    (!acute).then_some(text)
+}
+
 pub fn run(input: &str) -> Result<Value, Value> {
     let invalid = || json!({"status":"invalid_suite"});
     let suite: Suite = toml::from_str(input).map_err(|_| invalid())?;
@@ -229,6 +275,21 @@ pub fn run(input: &str) -> Result<Value, Value> {
         let before = s.fixture.dispatches;
         let grants = s.approvals;
         let status = match step {
+            Step::CheckSpanishInput { layout, field, .. } => {
+                if !matches!(layout, Layout::EsEs)
+                    || !matches!(field, Field::Comment)
+                    || s.pending.is_some()
+                    || s.fixture.ambiguous
+                    || s.profile != Profile::Supervised
+                {
+                    Denied
+                } else {
+                    if compose_spanish().as_deref() != Some("ñ áéíóú €") {
+                        return Err(invalid());
+                    }
+                    Verified
+                }
+            }
             Step::Inspect { .. } => {
                 s.inspect();
                 if s.snapshot.is_some() {

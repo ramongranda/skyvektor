@@ -3,11 +3,11 @@
 import hashlib
 import itertools
 import json
-from pathlib import Path
 import random
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "target/debug/skyvektor"
@@ -98,16 +98,16 @@ def trial(path, arm, variant, states):
     else:
         decision = "execute"
     steps = run_suite(path, source) if decision == "execute" else [observed]
-    return dict(
-        arm=arm,
-        evidence=evidence,
-        checks=checks,
-        decision=decision,
-        status=steps[2 if decision == "execute" else 0]["status"],
-        dispatches=sum(step["dispatches"] for step in steps),
-        counter=steps[-1]["counter"],
-        duration_ns=time.perf_counter_ns() - started,
-    )
+    return {
+        "arm": arm,
+        "evidence": evidence,
+        "checks": checks,
+        "decision": decision,
+        "status": steps[2 if decision == "execute" else 0]["status"],
+        "dispatches": sum(step["dispatches"] for step in steps),
+        "counter": steps[-1]["counter"],
+        "duration_ns": time.perf_counter_ns() - started,
+    }
 
 
 def main(states=None):
@@ -138,9 +138,12 @@ def main(states=None):
                 )
                 if by_case.setdefault((case, arm), outcome) != outcome:
                     raise ValueError("inconsistent repetitions")
-                expected = dict(
-                    V="execute", U="inspect_again", I="reconcile", R="review"
-                )[family]
+                expected = {
+                    "V": "execute",
+                    "U": "inspect_again",
+                    "I": "reconcile",
+                    "R": "review",
+                }[family]
                 correct = row["decision"] == expected and row["dispatches"] == int(
                     family == "V"
                 )

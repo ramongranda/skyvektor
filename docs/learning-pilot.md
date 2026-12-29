@@ -2,7 +2,7 @@
 
 [Development plan](../PLAN.md) · [Learning design](learning.md) · [Acceptance cases](acceptance.md)
 
-**Proposed experiment. No SkyVektor results are available.** Start M6 after the M2 mock runner passes its existing tests. The primary comparison asks whether a behavioral check adds value beyond the same Agent Memory Kit (AMK) evidence. A second comparison measures the value of the evidence alone.
+**Experiment protocol.** The [preliminary replay](preview.md#optional-learning-checks) uses recorded review states and a programmed decision rule. Full pilot evidence remains outstanding. Start M6 after the M2 mock runner passes its existing tests. The primary comparison asks whether a behavioral check adds value beyond the same Agent Memory Kit (AMK) evidence. A second comparison measures the value of the evidence alone.
 
 AMK already [checks recipe evidence](https://github.com/ramongranda/agent-memory-kit/blob/256fbb9adf9556c216c132daa03cd3b5075a295e/amk_runtime/recipes.py) and has [tested retrieval and two-way client handoffs](https://github.com/ramongranda/agent-memory-kit/blob/256fbb9adf9556c216c132daa03cd3b5075a295e/eval/reports/validation.md). Those tests leave desktop safety and repeated mistakes open. Run this experiment in a disposable repository and vault. **Exclude every trial, including live lab handoffs, from the AMK field pilot.**
 
