@@ -10,6 +10,7 @@ using System.Windows.Forms;
 public static class Checkout {
     public static volatile int Count;
     public static IntPtr Handle;
+    public static string Controls;
     static ManualResetEvent Ready = new ManualResetEvent(false);
     public static void Start() {
         var worker = new Thread(() => {
@@ -23,7 +24,10 @@ public static class Checkout {
             box.Controls.Add(new TextBox { PasswordChar = '*', Text = "fixture-sentinel" });
             box.Controls.Add(new Button { AccessibleName = "Pay", Text = "Pay" });
             form.Controls.Add(box);
-            form.Shown += (s,e) => { Handle = form.Handle; Ready.Set(); };
+            form.Shown += (s,e) => { Handle = form.Handle;
+                Controls = "";
+                foreach (Control c in box.Controls) Controls += c.Handle.ToInt64().ToString() + " ";
+                Ready.Set(); };
             Application.Run(form);
         });
         worker.IsBackground = true;
@@ -36,6 +40,7 @@ public static class Checkout {
 [Checkout]::Start()
 
 [Console]::WriteLine([Checkout]::Handle.ToInt64())
+[Console]::WriteLine([Checkout]::Controls)
 Start-Sleep -Seconds 25
 }
 $start = New-Object System.Diagnostics.ProcessStartInfo
@@ -47,17 +52,21 @@ $child = [Diagnostics.Process]::Start($start)
 try {
 $handle = [IntPtr][long]$child.StandardOutput.ReadLine()
 if ($handle -eq [IntPtr]::Zero) { throw 'window unavailable' }
+$handles = $child.StandardOutput.ReadLine().Trim().Split(" ")
+if ($handles.Count -ne 4) { throw 'incomplete controls' }
 function Get-CheckoutControls {
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
     if ($root.Current.ProcessId -ne $child.Id) { throw 'scope' }
-    $items = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
-                           [System.Windows.Automation.Condition]::TrueCondition)
-    foreach ($item in $items) {
+    foreach ($id in $handles) {
+        $item = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr][long]$id)
         if ($item.Current.ProcessId -ne $child.Id) { throw 'scope' }
         if ($item.Current.IsPassword) { [pscustomobject]@{Key='protected'}; continue }
-        if ($item.Current.ControlType -in @([System.Windows.Automation.ControlType]::Button,
-                                           [System.Windows.Automation.ControlType]::Text)) {
+        $role = $item.Current.ControlType.Id
+        if ($role -eq [System.Windows.Automation.ControlType]::Button.Id -or
+            $role -eq [System.Windows.Automation.ControlType]::Text.Id) {
             [pscustomobject]@{Key=$item.Current.Name; Element=$item}
+        } else {
+            throw "Unexpected UIA control type $role"
         }
     }
 }
@@ -71,7 +80,7 @@ if ($InvokeOnce) {
     $buttons = @(Get-CheckoutControls | Where-Object { $_.Key -eq 'Add to cart' })
     if ($buttons.Count -ne 1 -or ($items | Where-Object { $_.Key -eq 'Count 0' }).Element.Current.Name -ne 'Count 0' -or
         !$buttons[0].Element.Current.IsEnabled -or
-        $buttons[0].Element.Current.ControlType -ne [System.Windows.Automation.ControlType]::Button) { throw 'stale' }
+        $buttons[0].Element.Current.ControlType.Id -ne [System.Windows.Automation.ControlType]::Button.Id) { throw 'stale' }
     $buttons[0].Element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     $effect = $child.StandardOutput.ReadLineAsync()
     for ($i=0; $i -lt 50; $i++) {
