@@ -13,6 +13,7 @@ $button = New-Object System.Windows.Controls.Button
 $button.Content = 'Add to cart'
 $counter = New-Object System.Windows.Controls.TextBlock
 $counter.Text = 'Count 0'
+[System.Windows.Automation.AutomationProperties]::SetAutomationId($counter, 'counter')
 $password = New-Object System.Windows.Controls.PasswordBox
 $password.Password = 'fixture-sentinel'
 $pay = New-Object System.Windows.Controls.Button
@@ -54,7 +55,7 @@ function Get-CheckoutControls {
         if ($item.Current.IsPassword) { [pscustomobject]@{Key='protected'}; continue }
         $role = $item.Current.ControlType.Id
         if ($role -eq [System.Windows.Automation.ControlType]::Button.Id -or
-            $role -eq [System.Windows.Automation.ControlType]::Text.Id) {
+            ($role -eq [System.Windows.Automation.ControlType]::Text.Id -and $item.Current.AutomationId -eq 'counter')) {
             [pscustomobject]@{Key=$item.Current.Name; Element=$item}
         }
     }
@@ -67,7 +68,7 @@ for ($attempt=0; $attempt -lt 25; $attempt++) {
 foreach ($key in @('Add to cart','Pay','protected','Count 0')) {
     if (@($items | Where-Object { $_.Key -eq $key }).Count -ne 1) { throw "Missing or ambiguous expected control $key among $($items.Count) items" }
 }
-'{"status":"inspected","backend":"uia","protected":true,"counter":0}'
+[Console]::WriteLine('{"status":"inspected","backend":"uia","protected":true,"counter":0}')
 if ($Broker) { $InvokeOnce = [Console]::ReadLine() -ceq "approve" }
 if ($InvokeOnce) {
     $buttons = @(Get-CheckoutControls | Where-Object { $_.Key -eq 'Add to cart' })
@@ -78,7 +79,7 @@ if ($InvokeOnce) {
     $effect = $child.StandardOutput.ReadLineAsync()
     for ($i=0; $i -lt 50; $i++) {
         if ($effect.IsCompleted -and $effect.Result -eq "Count 1" -and @(Get-CheckoutControls | Where-Object { $_.Key -eq 'Count 1' }).Count -eq 1) {
-            '{"status":"verified","counter":1}'
+            [Console]::WriteLine('{"status":"verified","counter":1}')
             exit 0
         }
         Start-Sleep -Milliseconds 50
