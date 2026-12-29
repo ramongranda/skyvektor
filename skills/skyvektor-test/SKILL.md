@@ -13,4 +13,6 @@ For a new case use an isolated copy with sandbox mock, typed selectors, a finite
 
 <!-- amk-context: skyvektor-* -->
 
-For recurring mock workflows flagged by AMK, compare both sequences against the typed suite. Preserve required inspections and refusal checks. Explain the amk-learn handoff for private review and compare skill trials before proposing an edit. Run each case on a fresh fixture, check exact dispatch counts and fail if either variant weakens a refusal.
+When comparing workflow variants, run both suites on fresh fixtures. Check exact dispatch counts, required inspections and refusal outcomes. Stop if either variant weakens a refusal.
+
+End the comparison by naming `amk-learn` as the next step for private review. Explain which evidence to review and that recording it requires authorization. Compare paired skill trials before proposing an edit.
