@@ -1,3 +1,7 @@
+mod mcp;
+fn doctor() -> serde_json::Value {
+    serde_json::json!({"status":"ok","backend":"mock","profile":"dry_run","native":false,"mcp":true})
+}
 use serde_json::{Value, json};
 use skyvektor::{Profile, Session, suite};
 use std::io::{self, BufRead, Read, Write};
@@ -10,7 +14,7 @@ fn emit(value: Value) -> Result<(), ()> {
 fn run() -> Result<(), ()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     let args = args.iter().map(String::as_str).collect::<Vec<_>>();
-    if let ["test", "run", path] = args.as_slice() {
+    if let ["test", "run", path] | ["test", "run", path, "--junit"] = args.as_slice() {
         let mut input = String::new();
         let n = std::fs::File::open(path)
             .map_err(|_| ())?
@@ -20,19 +24,34 @@ fn run() -> Result<(), ()> {
         if n > 65536 {
             return Err(());
         }
-        return match suite::run(&input) {
-            Ok(report) => emit(report),
-            Err(report) => {
-                emit(report)?;
-                Err(())
-            }
-        };
+        let result = suite::run(&input);
+        let passed = result.is_ok();
+        let report = result.unwrap_or_else(|e| e);
+        if args.len() == 4 {
+            // Fixed labels only. Suite names and payloads may contain sensitive text.
+            let failure = if passed {
+                String::new()
+            } else {
+                format!(
+                    r#"<failure type="{}" message="step {}"/>"#,
+                    report["status"].as_str().unwrap_or("failed"),
+                    report["step"].as_u64().unwrap_or(0)
+                )
+            };
+            println!(
+                r#"<testsuite name="skyvektor" tests="1" failures="{}"><testcase name="mock">{failure}</testcase></testsuite>"#,
+                u8::from(!passed)
+            );
+        } else {
+            emit(report)?;
+        }
+        return if passed { Ok(()) } else { Err(()) };
     }
     let mut desktop = Session::new(Profile::DryRun, args.get(1) == Some(&"--fixture"));
     match args.as_slice() {
-        ["doctor"] => {
-            emit(json!({"backend":"mock","profile":"dry_run","native":false,"mcp":false}))
-        }
+        ["mcp"] => mcp::serve(false),
+        ["mcp", "--fixture"] => mcp::serve(true),
+        ["doctor"] => emit(doctor()),
         ["inspect"] | ["inspect", "--fixture"] => emit(desktop.inspect()),
         ["act", "--fixture"] => {
             emit(desktop.inspect())?;
@@ -72,7 +91,7 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(()) => {
             eprintln!(
-                "Request failed. Use doctor, inspect [--fixture], act --fixture or test run <file>."
+                "Request failed. Use doctor, inspect [--fixture], act --fixture, mcp [--fixture] or test run <file> [--junit]."
             );
             ExitCode::FAILURE
         }

@@ -54,3 +54,25 @@ fn malformed_input_is_never_echoed() {
         assert!(!String::from_utf8_lossy(&stream).contains("private-sentinel"));
     }
 }
+
+#[test]
+fn junit_reports_failure_without_echoing_input() {
+    let path = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+    let broken = include_str!("../examples/checkout.skytest.toml").replacen(
+        "counter = 0",
+        "counter = 42",
+        1,
+    );
+    std::fs::write(&path, broken).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_skyvektor"))
+        .args(["test", "run"])
+        .arg(&path)
+        .arg("--junit")
+        .output()
+        .unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert!(!out.status.success());
+    let xml = String::from_utf8(out.stdout).unwrap();
+    assert!(xml.contains("failures=\"1\"") && xml.contains("<failure "));
+    assert!(!xml.contains("checkout_requires_a_person"));
+}

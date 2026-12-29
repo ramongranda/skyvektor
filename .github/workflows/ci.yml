@@ -17,3 +17,13 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace --all-targets
       - run: cargo test --locked --workspace --doc
+      - name: GTK4 checkout in a virtual display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth python3-gi gir1.2-atspi-2.0 gir1.2-gtk-4.0 at-spi2-core dbus-x11
+          timeout 25 dbus-run-session -- xvfb-run -a /usr/bin/python3 tools/gtk_fixture.py invoke
+      - name: WinForms checkout via UI Automation
+        if: runner.os == 'Windows'
+        run: powershell.exe -NoProfile -NonInteractive -STA -File tools/windows_fixture.ps1 -InvokeOnce
+        timeout-minutes: 2
