@@ -8,6 +8,19 @@ SkyVektor lets a person or a coding agent inspect a simulated checkout, identify
 
 [Setup, supported commands, evidence and limitations](docs/preview.md) · [Agent skills and client integration](docs/skills.md)
 
+## Agent ecosystem
+
+Agent is a family of tools for coding agents. Choose the components that fit your workflow.
+
+| Project | Role |
+| --- | --- |
+| [Agent Memory Kit](https://github.com/ramongranda/agent-memory-kit) | Share scoped Markdown memory across coding agents and manage local credentials. |
+| [SkyVektor](https://github.com/ramongranda/skyvektor) **(this repository)** | Test desktop workflows in a simulator and compare scripted runs. |
+| [Agent Memory Studio](https://github.com/ramongranda/agent-memory-studio) | Explore AMK and SkyVektor results on the web and read exported snapshots on Android and iOS. |
+| [Agent DevOps Kit](https://github.com/ramongranda/agent-devops-kit) | Connect agents to Jenkins, Jira, Confluence, GitHub Actions and SonarQube through MCP. |
+
+The simulator runs independently. The optional labs reuse AMK for project memory and [ECC](https://github.com/affaan-m/ECC) for agent workflows. Studio reads scripted comparison results from the local SkyVektor checkout.
+
 ## Run locally
 
 With Rust 1.91.1 installed, run from the repository root.
