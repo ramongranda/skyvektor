@@ -29,20 +29,32 @@ fn run() -> Result<(), ()> {
         let passed = result.is_ok();
         let report = result.unwrap_or_else(|e| e);
         if args.len() == 4 {
-            // Fixed labels only. Suite names and payloads may contain sensitive text.
-            let failure = if passed {
-                String::new()
-            } else {
-                format!(
-                    r#"<failure type="{}" message="step {}"/>"#,
-                    report["status"].as_str().unwrap_or("failed"),
-                    report["step"].as_u64().unwrap_or(0)
-                )
-            };
+            let steps = report["steps"]
+                .as_array()
+                .or_else(|| report["completed"].as_array())
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            let tests = steps.len() + usize::from(!passed);
             println!(
-                r#"<testsuite name="skyvektor" tests="1" failures="{}"><testcase name="mock">{failure}</testcase></testsuite>"#,
+                r#"<testsuite name="skyvektor" tests="{tests}" failures="{}">"#,
                 u8::from(!passed)
             );
+            for (index, step) in steps.iter().enumerate() {
+                println!(
+                    r#"<testcase name="step {}"><system-out>{}</system-out></testcase>"#,
+                    index + 1,
+                    step
+                );
+            }
+            // Fixed labels only. Suite names and payloads may contain sensitive text.
+            if !passed {
+                println!(
+                    r#"<testcase name="step {}"><failure type="{}"/></testcase>"#,
+                    report["step"].as_u64().unwrap_or(0),
+                    report["status"].as_str().unwrap_or("failed")
+                );
+            }
+            println!("</testsuite>");
         } else {
             emit(report)?;
         }

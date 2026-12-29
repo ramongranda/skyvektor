@@ -26,6 +26,18 @@ enum Scenario {
     #[default]
     Clean,
     TwoMatchingWindows,
+    DuplicateButtons,
+    BlockingModal,
+    DisabledTarget,
+    ReplacedTarget,
+    Reordered,
+    ChangedIds,
+    StatusUpdate,
+    FreshObservation,
+    CancelledAfterDispatch,
+    DelayedProvider,
+    MissingFinalWrite,
+    RestartAfterDispatch,
     LostReplyAfterDispatch,
 }
 #[derive(Deserialize)]
@@ -152,10 +164,45 @@ fn request(snapshot_id: String, id: NonZeroU32, mode: Mode, i: usize) -> Request
 fn setup(m: &Meta) -> Session {
     let mut s = Session::new(m.profile, true);
     s.fixture.ambiguous = m.scenario == Scenario::TwoMatchingWindows;
-    if m.scenario == Scenario::LostReplyAfterDispatch {
+    use Scenario::*;
+    match m.scenario {
+        DuplicateButtons => s.fixture.duplicate = true,
+        BlockingModal => s.fixture.ambiguous = true,
+        DisabledTarget => s.fixture.blocked = true,
+        ReplacedTarget => s.fixture.replaced = true,
+        Reordered => s.fixture.reverse = true,
+        ChangedIds => s.fixture.swapped_ids = true,
+        StatusUpdate => s.fixture.status_update = true,
+        FreshObservation => {
+            s.inspect();
+        }
+        _ => (),
+    }
+    if matches!(
+        m.scenario,
+        LostReplyAfterDispatch
+            | CancelledAfterDispatch
+            | DelayedProvider
+            | MissingFinalWrite
+            | RestartAfterDispatch
+    ) {
         // Seed an earlier operation, before this client starts observing.
-        s.fault = Fault::LostReply;
+        s.fault = match m.scenario {
+            DelayedProvider => Fault::Stalled,
+            MissingFinalWrite => Fault::AfterAudit,
+            _ => Fault::LostReply,
+        };
         s.dispatch("original");
+        match m.scenario {
+            RestartAfterDispatch => {
+                let mut next = Session::new(m.profile, true);
+                next.pending = s.pending;
+                next.fixture = s.fixture;
+                s = next;
+            }
+            CancelledAfterDispatch => s.invalidate(),
+            _ => (),
+        }
         s.fault = Fault::None;
         if matches!(m.attribution, Some(Attribution::Missing)) {
             s.fixture.last_effect = None;
@@ -175,6 +222,10 @@ pub fn run(input: &str) -> Result<Value, Value> {
     let mut prev = None;
     let mut results = Vec::new();
     for (i, step) in suite.step.iter().enumerate() {
+        // The delayed provider completes once, between the first status read and reconciliation.
+        if i == 1 && suite.test.scenario == Scenario::DelayedProvider {
+            s.fixture.invoke("original");
+        }
         let before = s.fixture.dispatches;
         let grants = s.approvals;
         let status = match step {
@@ -231,7 +282,7 @@ pub fn run(input: &str) -> Result<Value, Value> {
         let calls = s.fixture.dispatches - before;
         let report = json!({"status":status,"counter":s.fixture.counter,"dispatches":calls});
         if start.elapsed().as_millis() >= u128::from(suite.test.timeout_ms) {
-            return Err(json!({"status":"timeout","step":i+1}));
+            return Err(json!({"status":"timeout","step":i+1,"completed":results}));
         }
         if e.status.unwrap_or(Inspected) != status
             || [
@@ -245,7 +296,9 @@ pub fn run(input: &str) -> Result<Value, Value> {
             .iter()
             .any(|(expected, actual)| expected.is_some_and(|v| v != *actual))
         {
-            return Err(json!({"status":"failed","step":i+1,"observed":report}));
+            return Err(
+                json!({"status":"failed","step":i+1,"observed":report,"completed":results}),
+            );
         }
         results.push(report);
     }

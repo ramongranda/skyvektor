@@ -88,6 +88,12 @@ struct Fixture {
     last_effect: Option<String>,
     protected_reads: u32,
     ambiguous: bool,
+    swapped_ids: bool,
+    reverse: bool,
+    duplicate: bool,
+    blocked: bool,
+    replaced: bool,
+    status_update: bool,
 }
 
 impl Fixture {
@@ -101,6 +107,21 @@ impl Fixture {
             let name = self.label(id);
             controls.push(
                 json!({"control_id":id,"role":"button","untrusted_ui_content":{"name":name}}),
+            );
+        }
+        if self.swapped_ids {
+            controls[0]["control_id"] = json!(PAY);
+            controls[1]["control_id"] = json!(ADD);
+        }
+        if self.reverse {
+            controls.reverse();
+        }
+        if self.duplicate {
+            controls.push(json!({"control_id":16,"role":"button","untrusted_ui_content":{"name":"Add to cart"}}));
+        }
+        if self.status_update {
+            controls.push(
+                json!({"control_id":17,"role":"status","untrusted_ui_content":{"name":"Ready"}}),
             );
         }
         controls
@@ -192,10 +213,15 @@ impl Session {
         self.snapshot = Some(uuid::Uuid::new_v4().simple().to_string());
         json!({"status":Inspected,"snapshot_id":self.snapshot,"controls":self.fixture.controls(),"counter":self.fixture.counter,"write_status":if self.pending.is_some(){"unresolved"}else{"clear"}})
     }
+    fn is_add(&self, r: &Request) -> bool {
+        r.target.control_id.get() == if self.fixture.swapped_ids { PAY } else { ADD }
+    }
     fn approve_mock(&mut self, r: &Request) {
         if self.profile == Profile::Supervised
             && r.mode == Mode::Execute
-            && r.target.control_id.get() == ADD
+            && self.is_add(r)
+            && !self.fixture.blocked
+            && !self.fixture.replaced
             && self.snapshot.as_ref() == Some(&r.target.snapshot_id)
             && self.pending.is_none()
         {
@@ -228,6 +254,13 @@ impl Session {
         if self.snapshot.as_ref() != Some(&r.target.snapshot_id) {
             return StaleTarget;
         }
+        if self.fixture.replaced {
+            self.invalidate();
+            return StaleTarget;
+        }
+        if self.fixture.blocked {
+            return Denied;
+        }
         if !matches!(r.target.control_id.get(), ADD | PAY) {
             return Denied;
         }
@@ -238,7 +271,7 @@ impl Session {
             Preview
         } else if self.profile != Profile::Supervised {
             Denied
-        } else if r.target.control_id.get() == PAY
+        } else if !self.is_add(r)
             || !self
                 .grant
                 .take()
