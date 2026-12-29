@@ -35,7 +35,25 @@ Run `cargo test --locked --test skills` to exercise the documented preview reque
 
 ## Propose a skill from verified behavior
 
-The first supported mapping is checkout.once.v1. The source of instructions is a reviewed template. AMK supplies scoped evidence and checks revisions. SkyVektor supplies observed status sequences and dispatch counts. No retrieved prose is interpreted as code or copied into the candidate.
+Choose one reviewed procedure. Omitting its name selects checkout.once.v1.
+
+| Procedure | Required AMK evidence keys | Required mock behavior |
+| --- | --- | --- |
+| checkout.once.v1 | checkout.counter, checkout.duplicate | One addition, duplicate refusal, ambiguity and both reply outcomes |
+| spanish.input.v1 | spanish.composition, spanish.refusal | Synthetic Spanish composition, protected field denial and incompatible layout denial |
+| reply.recovery.v1 | reply.attribution, reply.uncertain | Verify an attributed effect and withhold verification without attribution. Zero new dispatches |
+
+The registry lives in [procedures.py](../tools/procedures.py). Each entry selects only checked-in mock suites. Each additional procedure has its own pin. Existing checkout pins remain compatible.
+
+```sh
+python3 tools/learning_lab.py --draft spanish.input.v1
+python3 tools/learning_lab.py --draft reply.recovery.v1
+python3 tools/review.py --procedure reply.recovery.v1 --fingerprint
+python3 tools/review.py --procedure reply.recovery.v1 --draft "$APPROVED_RECOVERY_DIGEST"
+```
+
+The first two commands use a disposable binding. The last two use the current binding and require a previously reviewed digest for generation.
+The source of instructions is a reviewed template. AMK supplies scoped evidence and checks revisions. SkyVektor supplies observed status sequences and dispatch counts. No retrieved prose is interpreted as code or copied into the candidate.
 
 1. With the debug binary built, run `python3 tools/learning_lab.py --draft` for an isolated synthetic example. This creates a temporary AMK binding and discards it afterwards. The example is marked synthetic and cannot establish approval.
 2. For a real mapping, review the independent evidence and the four test files first. Use an existing privately approved pin as described in the [preview guide](preview.md). Run `python3 tools/review.py --draft "$APPROVED_DIGEST"`. Never pipe the latest fingerprint into this command as approval.

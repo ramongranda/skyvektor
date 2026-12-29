@@ -6,17 +6,16 @@ import subprocess
 import sys
 from pathlib import Path
 
+from procedures import DEFAULT, PROCEDURES
+
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "checkout.once.v1"
-FILE = "examples/checkout.skytest.toml"
 
 
-def fingerprint(amk, root):
-    keys = {"checkout.counter", "checkout.duplicate"}
-    brief = amk(
-        "brief", task="checkout.counter checkout.duplicate", files=[FILE], budget=1200
-    )
-    review = amk("recipe", name=NAME)
+def fingerprint(amk, root, procedure=DEFAULT):
+    spec = PROCEDURES[procedure]
+    keys = spec.keys
+    brief = amk("brief", task=" ".join(keys), files=[spec.anchor], budget=1200)
+    review = amk("recipe", name=procedure)
     if (
         review["status"] != "review"
         or brief["status"] != "ok"
@@ -28,7 +27,8 @@ def fingerprint(amk, root):
     }
     rows = review["evidence"]
     if (
-        len(rows) != 2
+        {x["key"] for x in brief["items"] if x["key"] in keys} != set(keys)
+        or len(rows) != 2
         or len({x["source"] for x in rows}) != 2
         or len(revisions) != 2
         or set(revisions) != {x["revision"] for x in rows}
@@ -36,7 +36,9 @@ def fingerprint(amk, root):
     ):
         raise ValueError("evidence changed")
     digest = hashlib.sha256(json.dumps(revisions, sort_keys=True).encode())
-    for name in ("checkout", "ambiguous", "lost-reply", "unresolved"):
+    if procedure != DEFAULT:
+        digest.update(procedure.encode())
+    for name in spec.cases:
         digest.update(
             hashlib.sha256(
                 (root / "examples" / (name + ".skytest.toml")).read_bytes()
@@ -45,7 +47,7 @@ def fingerprint(amk, root):
     return digest.hexdigest()
 
 
-def verify(suite):
+def verify(suite, procedure=DEFAULT):
     expected = {
         "checkout": [
             ("inspected", 0, 0),
@@ -57,8 +59,10 @@ def verify(suite):
         "ambiguous": [("ambiguous_target", 0, 0)],
         "lost-reply": [("outcome_unknown", 1, 0), ("verified", 1, 0)],
         "unresolved": [("outcome_unknown", 1, 0), ("outcome_unknown", 1, 0)],
+        "spanish": [("verified", 0, 0), ("denied", 0, 0), ("denied", 0, 0)],
     }
-    for name, rows in expected.items():
+    for name in PROCEDURES[procedure].cases:
+        rows = expected[name]
         required = [
             {"status": status, "counter": counter, "dispatches": calls}
             for status, counter, calls in rows
@@ -67,8 +71,8 @@ def verify(suite):
             raise ValueError("behavior changed")
 
 
-def checked_reports(amk, root, suite, pin):
-    if fingerprint(amk, root) != pin:
+def checked_reports(amk, root, suite, pin, procedure=DEFAULT):
+    if fingerprint(amk, root, procedure) != pin:
         raise ValueError("unapproved mapping")
     reports = {}
 
@@ -76,8 +80,8 @@ def checked_reports(amk, root, suite, pin):
         reports[name] = suite(name)
         return reports[name]
 
-    verify(collect)
-    if fingerprint(amk, root) != pin:
+    verify(collect, procedure)
+    if fingerprint(amk, root, procedure) != pin:
         raise ValueError("evidence changed")
     return reports
 
@@ -106,18 +110,32 @@ def main():
             "examples/" + name + ".skytest.toml",
         )["steps"]
 
-    if sys.argv[1:] == ["--fingerprint"]:
-        print(fingerprint(amk, ROOT))
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--procedure", choices=PROCEDURES, default=DEFAULT)
+    parser.add_argument("--fingerprint", action="store_true")
+    parser.add_argument("--draft", action="store_true")
+    parser.add_argument("pin", nargs="?")
+    args = parser.parse_args()
+    if args.fingerprint and not (args.draft or args.pin):
+        print(fingerprint(amk, ROOT, args.procedure))
         return
-    draft = len(sys.argv) == 3 and sys.argv[1] == "--draft"
-    if not draft and len(sys.argv) != 2:
-        raise ValueError("approved digest required")
-    pin = sys.argv[-1]
-    reports = checked_reports(amk, ROOT, suite, pin)
+    if not args.pin or args.fingerprint:
+        parser.error("Provide a reviewed pin or request a fingerprint separately")
+    pin = args.pin
+    draft = args.draft
+    reports = checked_reports(amk, ROOT, suite, pin, args.procedure)
     if draft:
         from skill_draft import write_draft
 
-        print(json.dumps(write_draft(ROOT, pin, reports, synthetic=False)))
+        print(
+            json.dumps(
+                write_draft(
+                    ROOT, pin, reports, synthetic=False, procedure=args.procedure
+                )
+            )
+        )
         return
     print('{"status":"checks_passed","native_permission":false}')
 

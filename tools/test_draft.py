@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from procedures import PROCEDURES
 from review import ROOT, checked_reports, fingerprint
 from skill_draft import write_draft
 from test_review import suite
@@ -49,6 +50,33 @@ class Draft(unittest.TestCase):
             self.assertEqual(len(manifest["cases"]), 4)
             self.assertNotIn("private-marker", (folder / "SKILL.md").read_text())
             self.assertFalse((root / "skills").exists())
+
+    def test_registered_mappings(self):
+        for name, spec in PROCEDURES.items():
+
+            def amk(cmd, spec=spec, **args):
+                result = source(cmd)
+                if cmd == "brief":
+                    self.assertEqual(args["files"], [spec.anchor])
+                    for item, key in zip(result["items"], spec.keys):
+                        item["key"] = key
+                return result
+
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as work:
+                pin = fingerprint(amk, ROOT, name)
+                reports = checked_reports(amk, ROOT, suite, pin, name)
+                self.assertEqual(tuple(reports), spec.cases)
+                root = Path(work)
+                (root / "target").mkdir()
+                result = write_draft(root, pin, reports, synthetic=True, procedure=name)
+                text = (root / result["draft"] / "SKILL.md").read_text()
+                self.assertIn(spec.slug, text)
+                self.assertIn(spec.anchor, text)
+                self.assertIn(spec.counterexample, text)
+                if name == "spanish.input.v1":
+                    self.assertNotIn("checkout.skytest", text)
+                    with self.assertRaises(ValueError):
+                        checked_reports(source, ROOT, suite, pin, name)
 
     def test_drift(self):
         with (

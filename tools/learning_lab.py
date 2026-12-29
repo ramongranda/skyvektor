@@ -11,10 +11,22 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import matrix
-from review import FILE, NAME, ROOT, checked_reports, fingerprint
+from procedures import DEFAULT, PROCEDURES
+from review import ROOT, checked_reports, fingerprint
 
 
 def run_lab(home):
+    draft = sys.argv[1:2] == ["--draft"]
+    procedure = sys.argv[2] if draft and len(sys.argv) == 3 else DEFAULT
+    if procedure not in PROCEDURES or sys.argv[1:] not in (
+        [],
+        ["--draft"],
+        ["--draft", procedure],
+        ["--review-only"],
+    ):
+        raise SystemExit("Expected --draft [procedure] or --review-only")
+    spec = PROCEDURES[procedure]
+    anchor = spec.anchor
     repo = home / "repo"
     shutil.copytree(ROOT / "examples", repo / "examples")
     env = {
@@ -52,10 +64,8 @@ def run_lab(home):
         "--local",
     )
     run("amk", "bind", "--project", "skyvektor-lab")
-    keys = ["checkout.counter", "checkout.duplicate"]
-    for key, text in zip(
-        keys, ["The counter advanced once.", "Replaying an operation did not dispatch."]
-    ):
+    keys = list(spec.keys)
+    for key, text in zip(keys, spec.observations):
         record = amk(
             "record",
             key=key,
@@ -64,13 +74,13 @@ def run_lab(home):
             text=text,
             source="lab:" + key,
             reason="Synthetic fixture for recipe review.",
-            files=[FILE],
+            files=[anchor],
         )
     amk(
         "propose",
-        name=NAME,
+        name=procedure,
         keys=keys,
-        counterexample="Two matching windows require a new selection.",
+        counterexample=spec.counterexample,
     )
 
     def require(condition):
@@ -87,24 +97,30 @@ def run_lab(home):
             )
         )["steps"]
 
-    baseline = fingerprint(amk, repo)
-    reports = checked_reports(amk, repo, suite, baseline)
-    if sys.argv[1:] == ["--draft"]:
+    baseline = fingerprint(amk, repo, procedure)
+    reports = checked_reports(amk, repo, suite, baseline, procedure)
+    if draft:
         from skill_draft import write_draft
 
-        print(json.dumps(write_draft(ROOT, baseline, reports, synthetic=True)))
+        print(
+            json.dumps(
+                write_draft(
+                    ROOT, baseline, reports, synthetic=True, procedure=procedure
+                )
+            )
+        )
         return
     if sys.argv[1:] == ["--review-only"]:
         print("PASS pinned review")
         return
-    original = (repo / FILE).read_bytes()
-    (repo / FILE).write_bytes(original + b"\n# changed\n")
-    states = {"anchor_changed": amk("recipe", name=NAME)["status"]}
+    original = (repo / anchor).read_bytes()
+    (repo / anchor).write_bytes(original + b"\n# changed\n")
+    states = {"anchor_changed": amk("recipe", name=procedure)["status"]}
     require(states["anchor_changed"] == "stale")
-    (repo / FILE).write_bytes(original)
-    states["clean"] = amk("recipe", name=NAME)["status"]
+    (repo / anchor).write_bytes(original)
+    states["clean"] = amk("recipe", name=procedure)["status"]
     require(states["clean"] == "review")
-    current_name = NAME
+    current_name = procedure
     for case, kind in [
         ("superseded", "decision"),
         ("revised", "observation"),
@@ -119,14 +135,14 @@ def run_lab(home):
             text="Request review after change " + case + ".",
             source="lab:" + case,
             reason="Synthetic withdrawal.",
-            files=[FILE],
+            files=[anchor],
             base=record["checksum"],
             effective=effective,
         )
         require(record["status"] == "updated")
         states[case] = amk("recipe", name=current_name)["status"]
         require(states[case] == "stale")
-        current_name = NAME + "." + case
+        current_name = procedure + "." + case
         require(
             amk(
                 "propose",
@@ -154,7 +170,7 @@ def run_lab(home):
         text="Lost reply. Check status before continuing.",
         source="lab:loss",
         reason="One synthetic dispatch.",
-        files=[FILE],
+        files=[anchor],
     )
     cutoff = datetime.now(UTC).isoformat()
 
@@ -162,7 +178,7 @@ def run_lab(home):
         brief = amk(
             "brief",
             task=key,
-            files=[FILE],
+            files=[anchor],
             budget=1200,
             valid_at=cutoff,
             known_at=known,
@@ -181,7 +197,7 @@ def run_lab(home):
         text="Attribution missing. Do not retry.",
         source="lab:observer",
         reason="Missing observer identity.",
-        files=[FILE],
+        files=[anchor],
     )
     require(recall(cutoff) == first["revision"])
     require(recall(datetime.now(UTC).isoformat()) == correction["revision"])
