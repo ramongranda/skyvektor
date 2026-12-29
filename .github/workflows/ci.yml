@@ -11,6 +11,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: target/debug
+          key: rust-1.91.1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
       - run: rustup toolchain install 1.91.1 --profile minimal --component rustfmt,clippy
       - run: cargo fmt --all -- --check
       - run: cargo build --locked --workspace
@@ -33,3 +37,21 @@ jobs:
       - name: Inspect through the packaged broker on Linux
         if: runner.os == 'Linux'
         run: timeout 30 dbus-run-session -- xvfb-run -a target/debug/skyvektor native inspect
+      - name: Assemble unsigned preview
+        shell: bash
+        run: |
+          set -eu
+          mkdir preview
+          cp README.md PLAN.md preview/
+          cp -r examples docs preview/
+          if [ -f target/debug/skyvektor.exe ]; then
+            cp target/debug/skyvektor.exe preview/
+          else
+            cp target/debug/skyvektor preview/
+          fi
+          (cd preview && sha256sum skyvektor* > SHA256SUMS && sha256sum -c SHA256SUMS)
+          tar -czf preview.tar.gz preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skyvektor-preview-${{ runner.os }}
+          path: preview.tar.gz

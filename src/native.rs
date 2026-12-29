@@ -20,7 +20,7 @@ fn state() -> io::Result<PathBuf> {
     .filter(|p| p.is_absolute())
     .ok_or(io::ErrorKind::NotFound)?;
     let dir = home.join(".skyvektor");
-    let mut builder = fs::DirBuilder::new();
+    let builder = &mut fs::DirBuilder::new();
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;
