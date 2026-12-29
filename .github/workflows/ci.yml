@@ -30,6 +30,7 @@ jobs:
         run: |
           python3 tools/test_review.py
           python3 tools/test_draft.py
+          python3 tools/test_observe.py
           python3 tools/matrix.py
       - name: GTK4 checkout in a virtual display
         if: runner.os == 'Linux'

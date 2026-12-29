@@ -62,3 +62,19 @@ The source of instructions is a reviewed template. AMK supplies scoped evidence 
 5. Require a human decision before any promotion. For a new name add a reviewed catalog entry and routing case in a source change. Recheck the evidence after any revision. Discard obsolete drafts without changing installed skills.
 
 For Spanish selection cases use [the routing corpus](../eval/skill-routes.json) with the [AMK evaluation driver](https://github.com/ramongranda/agent-memory-kit/blob/main/scripts/evaluate_skills.py). Scoring is independent of the mock execution checks.
+
+## Discover a mock workflow outside the registry
+
+Use Python 3.11+, a trusted debug build and a local checkout already bound to an updated AMK runtime. Only record an authorized observation. Choose a stable, non-sensitive source label identifying the actual origin. Preserve the operation UUID for retries.
+
+```sh
+op=$(python3 -c 'import uuid; print(uuid.uuid4())')
+python3 tools/observe.py examples/checkout.skytest.toml --source checkout-review --op "$op"
+amk patterns
+```
+
+This runs the typed mock suite once. It records action labels, a digest of fixture settings and controls, a relative file anchor, source, UUID and assertion outcome through AMK. Keep paths and labels non-sensitive. A passing refusal test verifies the expected refusal. It grants no permission to act. A failed assertion records a veto and exits 1. An incomplete report or unavailable backend exits 2. Check AMK before retrying an uncertain write.
+
+After three independent sources support the same sequence, review `skill_proposal` using [AMK's workflow review](https://github.com/ramongranda/agent-memory-kit/blob/main/docs/skills.md#discover-recurring-workflows). Replaying one case with invented labels is invalid. No capture, installation or registry change occurs. Single-step suites cannot form a sequence.
+
+Run `python3 tools/test_observe.py --live` to exercise a synthetic unregistered pair, private draft and veto in a disposable repository and vault.
