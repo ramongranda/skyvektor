@@ -23,7 +23,7 @@ Start with [the client guide](docs/amk-ecc.md) and [repository instructions](AGE
 | Comparing alternatives | Compare two isolated solutions for safety, correctness and cost. | M8 · L08 |
 | Historical reconstruction | Replay one incident using what was known then and what was learned later. | M8 · L09 |
 
-L10 covers withdrawal and rollback across all eight capabilities. All work below is planned unless marked as a completed upstream check.
+L10 covers withdrawal and rollback across all eight capabilities. The [offline simulator](README.md#run-locally) implements the initial Rust workspace, mock policy and four runnable suites. M0–M2 remain in progress. Native comparison, MCP, durable recovery and learning experiments are pending.
 
 ## Release boundaries
 

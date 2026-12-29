@@ -1,10 +1,32 @@
 # SkyVektor
 
-**A plan for accessibility-first desktop automation and testing on Windows and Linux.**
+**Accessibility-first desktop testing for Windows and Linux, starting with an offline simulator.**
 
 SkyVektor will let a person or a coding agent inspect a chosen window, identify a control by role and name, preview an action and verify the resulting change. A Rust CLI and a local [Model Context Protocol](https://modelcontextprotocol.io/specification/2026-07-28) server will share the same rules.
 
-**Project status · Design review, 29 December 2026.** This repository contains the plan, proposed contracts and test cases. There is no installable binary or verified desktop support yet.
+**Developer preview · Mock only.** The Rust CLI runs the four checkout suites locally. It has no desktop access, MCP server, persistent journal or network integration. AMK and ECC assist development outside the executable.
+
+## Run locally
+
+With Rust 1.91.1 installed, run from the repository root.
+
+```sh
+cargo build --locked
+cargo run --locked -- doctor
+cargo run --locked -- inspect --fixture
+cargo run --locked -- test run examples/checkout.skytest.toml
+cargo test --locked --workspace
+```
+
+The checkout report should show five steps ending in `approval_required` for Pay. The single approved mock invocation increments the counter once. Try [ambiguous](examples/ambiguous.skytest.toml), [lost reply](examples/lost-reply.skytest.toml) and [unresolved](examples/unresolved.skytest.toml) with the same command. Invalid suites and failing assertions exit nonzero. The runner accepts a single UTF-8 TOML file up to 64 KiB with 1–256 steps.
+
+For an interactive preview, run `cargo run --locked -- act --fixture`. Copy the initial snapshot ID into the request below and send one line at a time.
+
+```json
+{"operation_id":"demo","mode":"preview","action":"invoke","target":{"snapshot_id":"REPLACE_ME","control_id":12}}
+```
+
+Type `inspect` to replace the current snapshot or `stop` to end the session. A snapshot belongs to its process. Interactive execution requests are denied. Only mock suites can simulate consent. Without explicit fixture selection, `inspect` denies access.
 
 [Development plan](PLAN.md) · [Technical review](docs/review.md) · [Architecture](docs/architecture.md) · [Acceptance tests](docs/acceptance.md) · [GitHub milestones](https://github.com/ramongranda/skyvektor/milestones)
 

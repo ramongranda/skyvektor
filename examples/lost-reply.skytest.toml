@@ -1,4 +1,4 @@
-# Proposed mock-only scenario for A08 and A10.
+# Mock-only scenario for A08 and A10.
 # The harness seeds one dispatched operation and drops its reply before scoring.
 [test]
 name = "reconcile_before_resume"

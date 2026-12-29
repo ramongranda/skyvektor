@@ -1,6 +1,6 @@
 # Working on SkyVektor
 
-Read [PLAN.md](PLAN.md) and the acceptance cases for the current milestone. The repository is in the design phase. Treat proposed commands and test suites as specifications until the corresponding executable exists.
+Read [PLAN.md](PLAN.md) and the acceptance cases for the current milestone. The offline simulator is implemented. Run cargo test --locked --workspace and the README checks. Treat proposed commands and test suites as specifications until the corresponding executable exists.
 
 1. **Recall.** Use the existing [Agent Memory Kit (AMK)](https://github.com/ramongranda/agent-memory-kit) profile for the repository being changed. Prefer `amk_brief` or `amk --repo "$PWD" brief` with JSON on stdin. Check the cited files and revisions. Use `amk_review_recipe` for a known recipe. Missing access, missing evidence and conflicting evidence are different outcomes. Continue ordinary project work from checked-in documentation if unbound. Never fall back to another repository's notes.
 2. **Choose the workflow.** Use a relevant installed [ECC](https://github.com/affaan-m/ECC) skill from the [workflow table](docs/amk-ecc.md#ecc-workflows). Check the skill by name and read its instructions in the current client. Use `eval-harness` to define expected outcomes, `rust-testing` for Rust tests and `verification-loop` before reporting results. If a skill is absent, use the explicit project checks and report the gap. Never install hooks or import another memory system as part of a task.

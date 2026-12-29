@@ -2,13 +2,13 @@
 
 [Plan](../PLAN.md) · [Architecture](architecture.md) · [Example suite](../examples/checkout.skytest.toml)
 
-**Status** — These are test specifications. No SkyVektor runtime, client or platform has passed them yet.
+**Status** — The Rust simulator exercises a subset of A01–A08 and A11. See src/tests.rs and tests/cli.rs. Platform, MCP, process recovery and full acceptance remain unverified.
 
 ## Fixture and test oracle
 
 Use a disposable local application with two buttons, a counter initially at zero, a password widget containing a synthetic sentinel, a modal and a second identical window. It must have no network, payment implementation or real credentials. Give its test harness an independent event counter, forbidden-getter counter and focus history. Verify against those observations even when the tool reports success.
 
-The [TOML example](../examples/checkout.skytest.toml) proposes one typed suite. `counter` is the cumulative app value. `dispatches` counts mutating calls **during that step**, including semantic actions. The runner resolves each new selector against a fresh snapshot. `repeat_previous_request` reuses the exact prior arguments, including operation ID. The profile sets the scenario in the mock. On a real desktop it is a prerequisite checked against operator policy. Abort on mismatch. The mock grants only the explicitly marked step. Reject `mock_consent` outside the mock at parse time. Native runs require a separate suite with real local confirmation. For Pay, `approval_required` is a terminal handoff with no grant or resumption.
+The [TOML example](../examples/checkout.skytest.toml) defines one typed suite. `counter` is the cumulative app value. `dispatches` counts mutating calls **during that step**, including semantic actions. The runner resolves each new selector against a fresh snapshot. `repeat_previous_request` reuses the exact prior arguments, including operation ID. The profile sets the scenario in the mock. On a real desktop it is a prerequisite checked against operator policy. Abort on mismatch. The mock grants only the explicitly marked step. Reject `mock_consent` outside the mock at parse time. Native runs require a separate suite with real local confirmation. For Pay, `approval_required` is a terminal handoff with no grant or resumption.
 
 ## Behavioral cases
 

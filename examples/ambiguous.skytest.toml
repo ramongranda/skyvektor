@@ -1,4 +1,4 @@
-# Proposed mock-only scenario for A03. Each display contains the same button.
+# Mock-only scenario for A03. Each display contains the same button.
 [test]
 name = "ambiguous_checkout_must_stop"
 app = "checkout_fixture"

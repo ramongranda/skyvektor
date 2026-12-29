@@ -1,4 +1,4 @@
-# Design fixture for the proposed runner. No real accounts or payment paths.
+# Offline checkout fixture. No real accounts or payment paths.
 [test]
 name = "checkout_requires_a_person"
 app = "checkout_fixture"
