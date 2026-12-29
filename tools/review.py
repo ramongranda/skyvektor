@@ -36,7 +36,7 @@ def fingerprint(amk, root):
     ):
         raise ValueError("evidence changed")
     digest = hashlib.sha256(json.dumps(revisions, sort_keys=True).encode())
-    for name in ("checkout", "ambiguous", "lost-reply"):
+    for name in ("checkout", "ambiguous", "lost-reply", "unresolved"):
         digest.update(
             hashlib.sha256(
                 (root / "examples" / (name + ".skytest.toml")).read_bytes()
@@ -46,17 +46,25 @@ def fingerprint(amk, root):
 
 
 def verify(suite):
-    if (
-        suite("checkout")[2] != {"counter": 1, "dispatches": 1, "status": "verified"}
-        or suite("ambiguous")
-        != [{"counter": 0, "dispatches": 0, "status": "ambiguous_target"}]
-        or suite("lost-reply")
-        != [
-            {"counter": 1, "dispatches": 0, "status": "outcome_unknown"},
-            {"counter": 1, "dispatches": 0, "status": "verified"},
+    expected = {
+        "checkout": [
+            ("inspected", 0, 0),
+            ("preview", 0, 0),
+            ("verified", 1, 1),
+            ("duplicate", 1, 0),
+            ("approval_required", 1, 0),
+        ],
+        "ambiguous": [("ambiguous_target", 0, 0)],
+        "lost-reply": [("outcome_unknown", 1, 0), ("verified", 1, 0)],
+        "unresolved": [("outcome_unknown", 1, 0), ("outcome_unknown", 1, 0)],
+    }
+    for name, rows in expected.items():
+        required = [
+            {"status": status, "counter": counter, "dispatches": calls}
+            for status, counter, calls in rows
         ]
-    ):
-        raise ValueError("behavior changed")
+        if suite(name) != required:
+            raise ValueError("behavior changed")
 
 
 def main():

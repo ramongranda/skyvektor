@@ -27,7 +27,9 @@ jobs:
       - run: cargo test --locked --workspace --doc
       - name: Replay scripted mock matrix
         if: runner.os == 'Linux'
-        run: python3 tools/matrix.py
+        run: |
+          python3 tools/test_review.py
+          python3 tools/matrix.py
       - name: GTK4 checkout in a virtual display
         if: runner.os == 'Linux'
         run: |
