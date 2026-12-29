@@ -1,0 +1,12 @@
+{
+  "skyvektor-guide": "¿Qué puedo hacer actualmente con SkyVektor y qué límites tiene el simulador?",
+  "skyvektor-inspect": "Localiza el botón de añadir al carrito en la ventana de prueba de SkyVektor sin cambiar nada.",
+  "skyvektor-automate": "Previsualiza una única adición al carrito del simulador de SkyVektor usando MCP, sin ejecutarla.",
+  "skyvektor-test": "Ejecuta la batería de regresión de SkyVektor sin conexión y genera el informe JUnit.",
+  "skyvektor-verify": "Valida la huella aprobada de checkout.once.v1 con los controles de éxito, rechazo y recuperación de SkyVektor.",
+  "skyvektor-recover": "SkyVektor dejó una operación pendiente y perdí la respuesta. Necesito comprobar el resultado sin volver a pulsar.",
+  "skyvektor-teach": "Quiero enseñar al simulador de SkyVektor a añadir un artículo y obtener borradores de pruebas.",
+  "skyvektor-compare": "En SkyVektor, compara dos estrategias para añadir un artículo y descarta la que duplique el efecto.",
+  "skyvektor-diagnose": "El servidor MCP de SkyVektor no muestra las herramientas y falla el acceso a GTK. Investiga el origen.",
+  "none": "Calcula cuántos minutos hay en tres horas y media."
+}

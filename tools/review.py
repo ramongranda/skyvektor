@@ -67,6 +67,21 @@ def verify(suite):
             raise ValueError("behavior changed")
 
 
+def checked_reports(amk, root, suite, pin):
+    if fingerprint(amk, root) != pin:
+        raise ValueError("unapproved mapping")
+    reports = {}
+
+    def collect(name):
+        reports[name] = suite(name)
+        return reports[name]
+
+    verify(collect)
+    if fingerprint(amk, root) != pin:
+        raise ValueError("evidence changed")
+    return reports
+
+
 def main():
     def run(*cmd, body=None):
         proc = subprocess.run(
@@ -91,15 +106,19 @@ def main():
             "examples/" + name + ".skytest.toml",
         )["steps"]
 
-    current = fingerprint(amk, ROOT)
     if sys.argv[1:] == ["--fingerprint"]:
-        print(current)
+        print(fingerprint(amk, ROOT))
         return
-    if sys.argv[1:] != [current]:
-        raise ValueError("unapproved mapping")
-    verify(suite)
-    if fingerprint(amk, ROOT) != current:
-        raise ValueError("evidence changed")
+    draft = len(sys.argv) == 3 and sys.argv[1] == "--draft"
+    if not draft and len(sys.argv) != 2:
+        raise ValueError("approved digest required")
+    pin = sys.argv[-1]
+    reports = checked_reports(amk, ROOT, suite, pin)
+    if draft:
+        from skill_draft import write_draft
+
+        print(json.dumps(write_draft(ROOT, pin, reports, synthetic=False)))
+        return
     print('{"status":"checks_passed","native_permission":false}')
 
 

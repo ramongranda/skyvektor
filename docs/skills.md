@@ -32,3 +32,15 @@ For explicit use in Codex start with `$skyvektor-guide`. Test implicit selection
 A writer loses a reply. Use amk-handoff for an authorized summary. The reader calls amk-recall in the same scope, then skyvektor-recover to check the actual state. The missing-attribution regression must produce outcome_unknown. Use ECC ai-regression-testing to preserve a new counterexample. Consult amk-recipes before reusing a procedure. No note or skill can settle an uncertain native outcome.
 
 Run `cargo test --locked --test skills` to exercise the documented preview request, cancellation, draft replay and comparison. Run `python3 tools/test_review.py` for altered reports. See the [preview guide](preview.md) and [AMK and ECC workflows](amk-ecc.md) for client and platform limits.
+
+## Propose a skill from verified behavior
+
+The first supported mapping is checkout.once.v1. The source of instructions is a reviewed template. AMK supplies scoped evidence and checks revisions. SkyVektor supplies observed status sequences and dispatch counts. No retrieved prose is interpreted as code or copied into the candidate.
+
+1. With the debug binary built, run `python3 tools/learning_lab.py --draft` for an isolated synthetic example. This creates a temporary AMK binding and discards it afterwards. The example is marked synthetic and cannot establish approval.
+2. For a real mapping, review the independent evidence and the four test files first. Use an existing privately approved pin as described in the [preview guide](preview.md). Run `python3 tools/review.py --draft "$APPROVED_DIGEST"`. Never pipe the latest fingerprint into this command as approval.
+3. The review checks the pin before and after the suites. Stale, incomplete, ambiguous or altered evidence blocks generation. Inspect the new directory under target/skill-review-* and the adjacent review.json manifest. The installer does not scan this location.
+4. Compare the candidate with skyvektor-verify and skyvektor-recover. Prefer updating a current workflow when possible. Use skill-creator validation and ECC eval-harness for a positive, refusal and interruption case. Run `python3 tools/test_draft.py` and `python3 tools/test_review.py`.
+5. Require a human decision before any promotion. For a new name add a reviewed catalog entry and routing case in a source change. Recheck the evidence after any revision. Discard obsolete drafts without changing installed skills.
+
+For Spanish selection cases use [the routing corpus](../eval/skill-routes.json) with the [AMK evaluation driver](https://github.com/ramongranda/agent-memory-kit/blob/main/scripts/evaluate_skills.py). Scoring is independent of the mock execution checks.

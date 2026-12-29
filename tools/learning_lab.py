@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import matrix
-from review import FILE, NAME, ROOT, fingerprint, verify
+from review import FILE, NAME, ROOT, checked_reports, fingerprint
 
 
 def run_lab(home):
@@ -88,8 +88,12 @@ def run_lab(home):
         )["steps"]
 
     baseline = fingerprint(amk, repo)
-    verify(suite)
-    require(fingerprint(amk, repo) == baseline)
+    reports = checked_reports(amk, repo, suite, baseline)
+    if sys.argv[1:] == ["--draft"]:
+        from skill_draft import write_draft
+
+        print(json.dumps(write_draft(ROOT, baseline, reports, synthetic=True)))
+        return
     if sys.argv[1:] == ["--review-only"]:
         print("PASS pinned review")
         return
