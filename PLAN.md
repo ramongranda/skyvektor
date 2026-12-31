@@ -1,8 +1,8 @@
 # SkyVektor development plan
 
-**Revision 3 · 29 December 2026 · Implementation plan**
+**Revision 4 · 31 December 2026 · Implementation plan**
 
-The first useful release should let a developer test an offline desktop workflow from a terminal or a coding agent, see exactly what was allowed and reproduce a failure without uploading a screenshot. The first native action is a single, reversible operation on a dedicated test application.
+The first useful release should let a developer test an offline desktop workflow from a terminal or a coding agent, see exactly what was allowed and reproduce a failure without uploading a screenshot. The first native action is a single, reversible operation on a dedicated test application. Beyond the deterministic v1 baseline (M0–M5), milestones **M9–M12** expand SkyVektor into a **hybrid deterministic-first, full vision and multi-device control engine** for AI agents while preserving the single user-session broker, pre-capture secret masking and `<200 ms` independent stop.
 
 [Review and evidence](docs/review.md) · [Design decisions](docs/architecture.md) · [Acceptance matrix](docs/acceptance.md) · [Work items](https://github.com/ramongranda/skyvektor/issues)
 
@@ -52,6 +52,10 @@ A platform row covers only the capabilities that passed there. Windows 10 and 11
 | [M6](#m6-verify-amk-recipes-on-a-simulated-desktop) | M2 | Test runner and evaluation | L01–L04, a three-way comparison and an adoption decision |
 | [M7](#m7-learn-from-corrections-and-resume-across-agents) | M6 | Client workflows | L05–L07 with isolated handoff and teaching demonstrations |
 | [M8](#m8-compare-solutions-and-replay-incidents) | M7 | Evaluation | L08–L10 with isolated replay, withdrawal and rollback |
+| [M9](#m9-redacted-screen-vision-and-hybrid-grounding) | M4 | Vision & platform adapters | V01–V04: pre-capture password masking, SoM, pHash diff, `<100 ms` 1080p capture |
+| [M10](#m10-complete-hid-and-unicode-input-engine) | M4 + M9 | Runtime & input drivers | I01–I05: `act-v2` full mouse/keyboard/Unicode/multi-DPI + modifier cleanup on stop |
+| [M11](#m11-multi-device-and-isolated-sandbox-control) | M9 + M10 | Device adapters | D01–D03: Android (ADB), iOS Simulator, and isolated desktop VM/container under one broker |
+| [M12](#m12-autonomous-scoped-vision-action-loop-and-ecosystem-integration) | M10 + M11 | Runtime & ecosystem | L11–L13: `autonomous_scoped` profile, `agent-model-router` vision routing, AMK trajectory reuse, Studio mobile stop |
 
 M2 and M3 can proceed in parallel. Choose the first native target according to access to an interactive test machine and a working stop channel. Keep Windows and Linux work independent after M1. The original 14-week schedule assumes overlapping platform work. Re-estimate after M0 with named maintainers, available machines and the reuse result. Revisit after the first native run, when the cost of the second adapter is measurable.
 
@@ -130,14 +134,47 @@ M2 and M3 can proceed in parallel. Choose the first native target according to a
 
 **Exit** — L08–L10 pass. Publish the evidence needed to reproduce the recommendation, including inconclusive results. With learning disabled, standalone workflows and the stop mechanism remain available.
 
+## M9 Redacted screen vision and hybrid grounding
+
+- Implement native screen and window capture in Rust: Windows (`Windows.Graphics.Capture` / DXGI), Linux Wayland (`xdg-desktop-portal` ScreenCast + PipeWire), Linux X11 (MIT-SHM / XRandR), and macOS (`ScreenCaptureKit`).
+- Enforce **pre-capture privacy masking**: paint black over password fields (resolved via accessibility bounds), unauthorized windows, and sensitive system overlays in memory **before** WebP encoding or returning frames to any AI client.
+- Combine deterministic accessibility nodes with visual grounding: Set-of-Mark (SoM) overlays, cropped/downscaled WebP frames (`max_width = 1280`, target `<150 KB`), and perceptual-hash (`pHash`) change filtering so unchanged frames are skipped (`-70%` to `-90%` vision tokens).
+- Expose `skyvektor_observe` over MCP (`mode: "a11y" | "hybrid" | "vision"`, `only_if_changed`, `set_of_mark`), preserving deterministic accessibility-first execution whenever the target control exists in the tree.
+
+**Exit** — **V01–V04** pass: zero password/secret pixels in captured buffers, `<100 ms` capture+mask latency at 1080p, `<150 KB` WebP payload, accurate change detection without false positives, and preserved window focus.
+
+## M10 Complete HID and Unicode input engine
+
+- Introduce `contracts/act-v2.schema.json` alongside v1 with typed targets (`control`, `mark`, and DPI-independent `normalized_1000` `point`) and full action verbs: `invoke`, `click` (`left`/`right`/`double`/`middle`), `move`, `drag`, `scroll`, `type_text`, `hotkey`, and `wait`.
+- Implement native input drivers behind the single user-session broker: Windows `SendInput` (`PerMonitorV2` mixed-DPI normalization), Linux Wayland `RemoteDesktop` portal + `libei`/EIS, Linux X11 `XTest`, and macOS `CGEvent`.
+- Support full Unicode typing (`ñ`, `ç`, accents, dead keys, AltGr, `€`) and guarantee deterministic release of held modifier keys (`Ctrl`, `Alt`, `Shift`, `Meta`) on `stop`, timeout, or worker crash.
+
+**Exit** — **I01–I05** pass across mixed-DPI monitors (100% + 150%/200%), full Spanish keyboard layout, interrupted `drag`/`hotkey` modifier cleanup, and coordinate accuracy after scaling.
+
+## M11 Multi-device and isolated sandbox control
+
+- Extend the same SkyVektor broker policy, redaction, and `<200 ms` stop guarantees to non-desktop targets:
+  - **Android**: `adb` + `uiautomator` + `screencap`/stream adapter.
+  - **iOS Simulator**: `simctl` + accessibility/capture adapter.
+  - **Isolated virtual desktop / sandbox** (Wayland/X11 container or Windows Sandbox) so an AI agent can exercise full device control safely without exposing the operator's personal desktop session.
+
+**Exit** — **D01–D03** pass: the same MCP flow (`skyvektor_observe → skyvektor_act → verify → skyvektor_stop`) runs cleanly across a native desktop, an Android emulator/device, and an isolated sandbox with distinct policy profiles.
+
+## M12 Autonomous scoped vision-action loop and ecosystem integration
+
+- Add an opt-in fourth broker profile, **`autonomous_scoped`**, allowing multi-step vision+input loops inside an explicitly authorized app, device, or sandbox with step/time budgets while hard-pausing only at high-risk boundaries (payments, elevation/UAC/sudo, destructive deletes, credential managers) for local or paired mobile confirmation.
+- Integrate cleanly with the Agent ecosystem without adding LLM calls inside SkyVektor's runtime:
+  - [**Agent Model Router**](https://github.com/ramongranda/agent-model-router): routes `device_control` and `vision_ui` turns to the best vision+tool model when frames are present, and fast economical models on pure a11y/verification turns.
+  - [**Agent Memory Kit**](https://github.com/ramongranda/agent-memory-kit): stores verified UI trajectories and recovery recipes so repeated workflows drop vision calls by `≥70%`.
+  - [**Agent Memory Studio**](https://github.com/ramongranda/agent-memory-studio): displays live `autonomous_scoped` status and provides remote high-risk approval (`review`) and emergency stop (`stop`) from paired Android/iOS readers.
+
+**Exit** — **L11–L13** pass: a real multi-step task completes in `autonomous_scoped` mode with `<200 ms` stop latency, zero actions outside authorized scope, and `≥70%` fewer vision calls on AMK-assisted replay.
+
 ## Backlog beyond these milestones
 
 | Candidate | Evidence required before scheduling |
 | --- | --- |
-| Cropped capture, visual differences, OCR, annotations and virtual cursor | A fixture fails through accessibility alone. A permission and redaction test prevents capture outside the authorized region. Demonstrate focus preservation on each compositor. |
-| Unicode typing, shortcuts, drag, scroll and coordinate fallback | Prove Spanish layout, dead keys, mixed DPI, owned-key cleanup and verified recipient. Each action needs its own policy and failure cases. |
-| Native recording, selector repair and exploratory testing | First pass the M7 and M8 mock evaluations. Require separate native privacy and isolation reviews. An ambiguous match must stop the run. |
 | Optional voice and proactive suggestions | Explicit opt-in, deletion, retention, privacy tests and separate review of any data sent off-device. Use AMK for reviewed knowledge and keep credentials outside memory. |
-| Remote HTTP, delegation, provider integrations and parallel sessions | Demonstrate a concrete need, authentication, user isolation and independent input boundaries. A virtual display alone cannot isolate files, credentials or network effects. |
+| Remote HTTP, multi-host delegation and parallel sessions | Demonstrate a concrete need, mutual authentication, user isolation and independent input boundaries. A virtual display alone cannot isolate files, credentials or network effects. |
 
-Keep deterministic file, API and CLI operations in the caller when they already solve the task. The initial server exposes no general shell or model router. Cross-application monitoring and speculative replay stay outside v1.
+Keep deterministic file, API and CLI operations in the caller when they already solve the task. SkyVektor remains a policy-enforced observation and actuation engine—model selection stays in Agent Model Router, durable memory stays in Agent Memory Kit, and engineering workflows stay in [ECC](https://github.com/affaan-m/ECC).
